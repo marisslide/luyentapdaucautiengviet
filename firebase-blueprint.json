@@ -1,0 +1,104 @@
+{
+  "entities": {
+    "Student": {
+      "title": "Student",
+      "description": "Hồ sơ học sinh lớp 2 hoặc lớp 3 tham gia luyện tập dấu câu.",
+      "type": "object",
+      "properties": {
+        "studentCode": { "type": "string", "minLength": 2, "maxLength": 24, "pattern": "^[A-Z0-9_-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "classId": { "type": "string", "maxLength": 64 },
+        "grade": { "type": "number", "enum": [2, 3] },
+        "status": { "type": "string", "enum": ["active", "locked"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["studentCode", "classId", "grade", "status", "createdAt"]
+    },
+    "Class": {
+      "title": "Class",
+      "description": "Thông tin lớp học do giáo viên phụ trách.",
+      "type": "object",
+      "properties": {
+        "classCode": { "type": "string", "maxLength": 16 },
+        "name": { "type": "string", "maxLength": 40 },
+        "grade": { "type": "number", "enum": [2, 3] },
+        "teacherId": { "type": "string", "maxLength": 128 },
+        "status": { "type": "string", "enum": ["active", "archived"] }
+      },
+      "required": ["classCode", "name", "grade", "teacherId", "status"]
+    },
+    "Question": {
+      "title": "Question",
+      "description": "Câu hỏi trong ngân hàng bài tập dấu câu tiếng Việt.",
+      "type": "object",
+      "properties": {
+        "grade": { "type": "number", "enum": [2, 3] },
+        "level": { "type": "number", "enum": [1, 2, 3] },
+        "exerciseType": { "type": "string", "maxLength": 40 },
+        "punctuationSkill": { "type": "string", "enum": ["period", "question", "exclamation", "comma", "colon", "dash", "quotes"] },
+        "difficulty": { "type": "string", "enum": ["easy", "medium", "hard"] },
+        "prompt": { "type": "string", "maxLength": 300 },
+        "content": { "type": "string", "maxLength": 1000 },
+        "correctAnswer": { "type": "string", "maxLength": 500 },
+        "hint": { "type": "string", "maxLength": 300 },
+        "explanation": { "type": "string", "maxLength": 500 }
+      },
+      "required": ["grade", "level", "exerciseType", "punctuationSkill", "prompt", "content", "correctAnswer"]
+    },
+    "LearningSession": {
+      "title": "LearningSession",
+      "description": "Một lượt luyện tập đã hoàn thành của học sinh.",
+      "type": "object",
+      "properties": {
+        "studentId": { "type": "string", "maxLength": 128 },
+        "classId": { "type": "string", "maxLength": 64 },
+        "grade": { "type": "number", "enum": [2, 3] },
+        "level": { "type": "number", "enum": [1, 2, 3] },
+        "totalQuestions": { "type": "number" },
+        "correctCount": { "type": "number" },
+        "totalScore": { "type": "number" },
+        "accuracy": { "type": "number" },
+        "durationSec": { "type": "number" },
+        "startedAt": { "type": "string", "format": "date-time" },
+        "endedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["studentId", "classId", "grade", "level", "totalQuestions", "correctCount", "totalScore", "accuracy", "startedAt", "endedAt"]
+    },
+    "SkillStatistic": {
+      "title": "SkillStatistic",
+      "description": "Thống kê mức độ thành thạo theo từng dấu câu của học sinh.",
+      "type": "object",
+      "properties": {
+        "studentId": { "type": "string", "maxLength": 128 },
+        "punctuation": { "type": "string", "enum": ["period", "question", "exclamation", "comma", "colon", "dash", "quotes"] },
+        "totalAttempts": { "type": "number" },
+        "correctCount": { "type": "number" },
+        "wrongCount": { "type": "number" },
+        "accuracy": { "type": "number" }
+      },
+      "required": ["studentId", "punctuation", "totalAttempts", "correctCount", "wrongCount", "accuracy"]
+    }
+  },
+  "firestore": {
+    "/students/{studentId}": {
+      "schema": { "$ref": "#/entities/Student" },
+      "description": "Tài khoản học sinh theo lớp."
+    },
+    "/classes/{classId}": {
+      "schema": { "$ref": "#/entities/Class" },
+      "description": "Danh sách lớp học khối 2 và khối 3."
+    },
+    "/questions/{questionId}": {
+      "schema": { "$ref": "#/entities/Question" },
+      "description": "Ngân hàng câu hỏi dấu câu."
+    },
+    "/learningSessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/LearningSession" },
+      "description": "Kết quả từng lượt luyện tập hoàn chỉnh."
+    },
+    "/skillStatistics/{statId}": {
+      "schema": { "$ref": "#/entities/SkillStatistic" },
+      "description": "Thống kê kỹ năng theo từng dấu câu."
+    }
+  }
+}

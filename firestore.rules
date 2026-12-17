@@ -1,0 +1,73 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isAdmin() {
+      return isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    function isTeacherOfClass(classId) {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/classes/$(classId)) &&
+        get(/databases/$(database)/documents/classes/$(classId)).data.teacherId == request.auth.uid;
+    }
+
+    match /classes/{classId} {
+      allow get: if isValidId(classId) && isSignedIn();
+      allow list: if isAdmin() || (isSignedIn() && resource.data.teacherId == request.auth.uid);
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /students/{studentId} {
+      allow get: if isValidId(studentId) && (
+        (isSignedIn() && request.auth.uid == studentId) ||
+        isAdmin() ||
+        isTeacherOfClass(resource.data.classId)
+      );
+      allow list: if isAdmin() || (isSignedIn() && isTeacherOfClass(resource.data.classId));
+      allow create, update: if isAdmin() || isTeacherOfClass(request.resource.data.classId);
+      allow delete: if isAdmin();
+    }
+
+    match /questions/{questionId} {
+      allow get, list: if isSignedIn();
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /learningSessions/{sessionId} {
+      allow get: if isValidId(sessionId) && (
+        (isSignedIn() && resource.data.studentId == request.auth.uid) ||
+        isAdmin() ||
+        isTeacherOfClass(resource.data.classId)
+      );
+      allow list: if isAdmin() ||
+        (isSignedIn() && resource.data.studentId == request.auth.uid) ||
+        (isSignedIn() && isTeacherOfClass(resource.data.classId));
+      allow create: if isValidId(sessionId) && isSignedIn() &&
+        request.resource.data.studentId == request.auth.uid &&
+        request.resource.data.totalQuestions > 0;
+      allow update, delete: if false;
+    }
+
+    match /skillStatistics/{statId} {
+      allow get: if isValidId(statId) && (
+        (isSignedIn() && resource.data.studentId == request.auth.uid) ||
+        isAdmin()
+      );
+      allow list: if isAdmin() || (isSignedIn() && resource.data.studentId == request.auth.uid);
+      allow create, update: if isSignedIn() && request.resource.data.studentId == request.auth.uid;
+      allow delete: if false;
+    }
+  }
+}
